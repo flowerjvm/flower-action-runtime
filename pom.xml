@@ -45,6 +45,7 @@
 
     <modules>
         <module>flower-action-runtime-core</module>
+        <module>flower-action-runtime-observability</module>
         <module>flower-action-runtime-workflow</module>
         <module>flower-action-runtime-persistence-jdbc</module>
         <module>flower-action-runtime-eventloop</module>
@@ -69,7 +70,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <maven.compiler.release>21</maven.compiler.release>
 
-        <flower.version>0.1.1</flower.version>
+        <flower.version>0.1.2-SNAPSHOT</flower.version>
         <jackson.version>2.21.2</jackson.version>
         <h2.version>2.2.224</h2.version>
         <junit-jupiter.version>5.10.3</junit-jupiter.version>
@@ -97,6 +98,11 @@
             </dependency>
             <dependency>
                 <groupId>io.github.flowerjvm</groupId>
+                <artifactId>flower-action-runtime-observability</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.flowerjvm</groupId>
                 <artifactId>flower-action-runtime-workflow</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -118,6 +124,11 @@
             <dependency>
                 <groupId>io.github.flowerjvm</groupId>
                 <artifactId>flower-eventloop</artifactId>
+                <version>${flower.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.flowerjvm</groupId>
+                <artifactId>flower-observability</artifactId>
                 <version>${flower.version}</version>
             </dependency>
             <dependency>

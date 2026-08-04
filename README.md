@@ -462,16 +462,47 @@ behavior.
 
 ## Modules
 
-Every module below except the integration-test module is published to Maven
-Central at version `0.3.1`.
+The released runtime modules below are on Maven Central at version `0.3.1`.
+The observation adapter is new in the current `0.3.2-SNAPSHOT` source and will
+ship with the next release.
 
 | Module | Status | Purpose |
 | --- | --- | --- |
 | `flower-action-runtime-core` | Early usable | Engine-neutral pipeline, registry, policy, approval, duplicate handling, audit, and run store contracts. |
+| `flower-action-runtime-observability` | Development | Payload-light adapter from Action audit events to `FlowerObservationEvent`. |
 | `flower-action-runtime-workflow` | Early usable | Pipeline stages as Flower `Flow`/`Step` for observability. |
 | `flower-action-runtime-persistence-jdbc` | Early usable | JDBC `RunStore` for persisting `ActionRun` state. |
 | `flower-action-runtime-eventloop` | MVP | Event-loop backend for approval wait, timeout, resume, callbacks. |
 | `flower-action-runtime-integration-test` | Internal | Cross-module integration tests; not a published artifact. |
+
+### Correlated observation
+
+Action Runtime already emits authoritative `AuditEvent` records through
+`AuditSink`. The optional observation module mirrors safe lifecycle facts into
+Flower's cross-project stream through the existing, separate `TraceSink` slot:
+
+```java
+var actionTrace = new ActionRuntimeObservationTraceSink(
+        flowerObservationSink,
+        event -> new ActionRuntimeObservationCorrelation(
+                outerTraceId,
+                event.runId(),
+                parentAgentRunId));
+
+var runtime = new DefaultActionRuntime(
+        registry,
+        inputValidator,
+        policyGate,
+        approvalGate,
+        duplicateActionPolicy,
+        auditSink,
+        actionTrace);
+```
+
+The audit stream remains the business record. The observation adapter keeps
+policy, approval, status, and result-code metadata but excludes reasons,
+messages, action output, arbitrary metadata, principals, tenants, and users by
+default. Observation failures are counted and cannot fail the Action run.
 
 ## Current Guarantees And Limits
 
