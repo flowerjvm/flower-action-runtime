@@ -445,13 +445,7 @@ public final class ActionPipeline {
                     "message", dryRun.message(),
                     "output", dryRun.output()));
             if (!dryRun.terminalSuccess()) {
-                session.result(dryRun);
-                session.updateRun(run -> run.toBuilder()
-                        .status(actionRunStatus(dryRun))
-                        .result(dryRun)
-                        .failureReason(dryRun.message())
-                        .build());
-                return StageOutcome.SHORT_CIRCUIT;
+                return completeExecution(session, dryRun);
             }
         }
 

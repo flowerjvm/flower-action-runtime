@@ -290,6 +290,7 @@ class DefaultActionRuntimeTest {
 
     @Test
     void dryRunFailureStopsBeforeRealExecution() {
+        RecordingAuditSink audit = new RecordingAuditSink();
         ActionDefinition definition = dryRunnableDefinition(
                 "CreateReport", ActionEffect.WRITE, Set.of(ActionProposerType.USER));
         DryRunExecutor executor = new DryRunExecutor(
@@ -303,7 +304,7 @@ class DefaultActionRuntimeTest {
                         new PolicyDecision(PolicyDecisionType.REQUIRE_DRY_RUN, "dry run first", Map.of()),
                 null,
                 new InMemoryDuplicateActionPolicy(),
-                null,
+                audit,
                 null);
 
         ActionExecutionResult result = runtime.handle(
@@ -314,6 +315,9 @@ class DefaultActionRuntimeTest {
         assertThat(result.message()).contains("dry run rejected");
         assertThat(executor.dryRunCalls()).isEqualTo(1);
         assertThat(executor.executeCalls()).isZero();
+        assertThat(audit.types()).containsSubsequence(
+                AuditEventType.DRY_RUN_COMPLETED,
+                AuditEventType.ACTION_EXECUTION_FAILED);
     }
 
     @Test
