@@ -1,7 +1,7 @@
 # flower-action-runtime
 
 [![CI](https://github.com/flowerjvm/flower-action-runtime/actions/workflows/ci.yml/badge.svg)](https://github.com/flowerjvm/flower-action-runtime/actions/workflows/ci.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.flowerjvm/flower-action-runtime-core.svg?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.flowerjvm/flower-action-runtime-core/0.3.1)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.flowerjvm/flower-action-runtime-core.svg?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.flowerjvm/flower-action-runtime-core/0.3.2)
 
 Controlled action runtime for AI-assisted business systems.
 
@@ -13,15 +13,15 @@ leaves the same audit trail.
 
 The unit of control is the action, not the agent.
 
-Project status: the current release line is `0.3.1`. The core runtime is usable
+Project status: the current release line is `0.3.2`. The core runtime is usable
 for early experiments and host-application validation. APIs may still change
 before a 1.0 release.
 
-The workflow and event-loop backends build and test against Flower `0.1.1`.
+The workflow and event-loop backends build and test against Flower `0.1.2`.
 
 ## Install From Maven Central
 
-All public modules use the `io.github.flowerjvm` group and version `0.3.1`.
+All public modules use the `io.github.flowerjvm` group and version `0.3.2`.
 No custom repository, neighboring source checkout, or `mavenLocal()` is
 required.
 
@@ -31,7 +31,7 @@ Gradle Kotlin DSL:
 
 ```kotlin
 dependencies {
-    implementation("io.github.flowerjvm:flower-action-runtime-core:0.3.1")
+    implementation("io.github.flowerjvm:flower-action-runtime-core:0.3.2")
 }
 ```
 
@@ -41,7 +41,7 @@ Maven:
 <dependency>
     <groupId>io.github.flowerjvm</groupId>
     <artifactId>flower-action-runtime-core</artifactId>
-    <version>0.3.1</version>
+    <version>0.3.2</version>
 </dependency>
 ```
 
@@ -49,10 +49,11 @@ Choose additional modules only when the corresponding backend is needed:
 
 | Use case | Artifact |
 | --- | --- |
-| Direct controlled-action pipeline | `io.github.flowerjvm:flower-action-runtime-core:0.3.1` |
-| Flower Flow / Step backend | `io.github.flowerjvm:flower-action-runtime-workflow:0.3.1` |
-| JDBC `ActionRun` persistence | `io.github.flowerjvm:flower-action-runtime-persistence-jdbc:0.3.1` |
-| Event-loop approval and resume backend | `io.github.flowerjvm:flower-action-runtime-eventloop:0.3.1` |
+| Direct controlled-action pipeline | `io.github.flowerjvm:flower-action-runtime-core:0.3.2` |
+| Flower observation adapter | `io.github.flowerjvm:flower-action-runtime-observability:0.3.2` |
+| Flower Flow / Step backend | `io.github.flowerjvm:flower-action-runtime-workflow:0.3.2` |
+| JDBC `ActionRun` persistence | `io.github.flowerjvm:flower-action-runtime-persistence-jdbc:0.3.2` |
+| Event-loop approval and resume backend | `io.github.flowerjvm:flower-action-runtime-eventloop:0.3.2` |
 
 ## The Side Effects Are Already There
 
@@ -462,14 +463,12 @@ behavior.
 
 ## Modules
 
-The released runtime modules below are on Maven Central at version `0.3.1`.
-The observation adapter is new in the current `0.3.2-SNAPSHOT` source and will
-ship with the next release.
+The released runtime modules below are on Maven Central at version `0.3.2`.
 
 | Module | Status | Purpose |
 | --- | --- | --- |
 | `flower-action-runtime-core` | Early usable | Engine-neutral pipeline, registry, policy, approval, duplicate handling, audit, and run store contracts. |
-| `flower-action-runtime-observability` | Development | Payload-light adapter from Action audit events to `FlowerObservationEvent`. |
+| `flower-action-runtime-observability` | MVP | Payload-light adapter from Action audit events to `FlowerObservationEvent`. |
 | `flower-action-runtime-workflow` | Early usable | Pipeline stages as Flower `Flow`/`Step` for observability. |
 | `flower-action-runtime-persistence-jdbc` | Early usable | JDBC `RunStore` for persisting `ActionRun` state. |
 | `flower-action-runtime-eventloop` | MVP | Event-loop backend for approval wait, timeout, resume, callbacks. |
