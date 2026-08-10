@@ -314,6 +314,35 @@ The default `PolicyGate` already encodes the conservative baseline:
 - an action marked `approvalRequiredByDefault` **requires approval**
 - everything else is allowed
 
+## Durable Duplicate Reservations
+
+`InMemoryDuplicateActionPolicy` coordinates concurrent calls only inside one
+JVM and loses its state on restart. The current source checkout also provides
+`JdbcDuplicateActionPolicy` in the optional persistence module for deployments
+where several runtime instances must share one duplicate reservation.
+
+```java
+var duplicatePolicy = JdbcDuplicateActionPolicy.create(dataSource);
+
+var runtime = new DefaultActionRuntime(
+        registry,
+        inputValidator,
+        policyGate,
+        approvalGate,
+        duplicatePolicy,
+        auditSink,
+        traceSink,
+        runStore);
+```
+
+The mandatory scope is `tenantId + actionId + idempotencyKey`. If an existing
+result is not safely shareable throughout that tenant, pass a trusted
+`DuplicateVisibilityScopeResolver` that returns a stable principal or resource
+identity. Apply the matching `db/action_duplicate/<dialect>.sql` resource before
+using the policy. See
+[Durable Duplicate Handling](docs/architecture/DURABLE_DUPLICATE_HANDLING.md)
+for state transitions, schema installation, retry behavior, and limitations.
+
 ## Approval And Resume
 
 `PENDING_APPROVAL` is not an error; it is the runtime doing its job. Give the
@@ -474,6 +503,10 @@ The released runtime modules below are on Maven Central at version `0.3.2`.
 | `flower-action-runtime-eventloop` | MVP | Event-loop backend for approval wait, timeout, resume, callbacks. |
 | `flower-action-runtime-integration-test` | Internal | Cross-module integration tests; not a published artifact. |
 
+The unreleased current checkout additionally adds the durable, owner-aware
+`JdbcDuplicateActionPolicy` to the JDBC persistence module. It is not part of
+the published `0.3.2` artifact shown in this table.
+
 ### Correlated observation
 
 Action Runtime already emits authoritative `AuditEvent` records through
@@ -528,6 +561,10 @@ What it does not do yet:
 mvn test
 ```
 
+Docker-backed PostgreSQL and MySQL duplicate-policy verification is available
+through the opt-in `native-database-tests` Maven profile; see the JDBC module
+README for the focused command and covered concurrency contract.
+
 This repository targets Java 21.
 
 ## Design Notes
@@ -538,6 +575,7 @@ This repository targets Java 21.
 - [Execution Backend Strategy](docs/architecture/EXECUTION_BACKEND_STRATEGY.md)
 - [Action Run Persistence](docs/architecture/ACTION_RUN_PERSISTENCE.md)
 - [Deferred Action Execution](docs/architecture/DEFERRED_ACTION_EXECUTION.md)
+- [Durable Duplicate Handling](docs/architecture/DURABLE_DUPLICATE_HANDLING.md)
 - [0.2 Migration And Module Impact](docs/architecture/V0_2_MIGRATION_AND_MODULE_IMPACT.md)
 - [0.3 Migration And Module Impact](docs/architecture/V0_3_MIGRATION_AND_MODULE_IMPACT.md)
 - [Controlled Action State Machine](docs/architecture/CONTROLLED_ACTION_STATE_MACHINE.md)

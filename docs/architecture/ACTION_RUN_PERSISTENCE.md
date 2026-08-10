@@ -321,8 +321,13 @@ flower-action-runtime-workflow
 flower-action-runtime-eventloop
   parks and recovers approval waits; delegates external completion/cancellation
 flower-action-runtime-persistence-jdbc
-  JdbcRunStore + schema, opt-in, host-applied SQL
+  JdbcRunStore + JdbcDuplicateActionPolicy + schemas, opt-in, host-applied SQL
 ```
+
+`JdbcDuplicateActionPolicy` uses a separate `action_duplicate` table because a
+logical-operation reservation and one request's `ActionRun` lifecycle are not
+the same state. See `DURABLE_DUPLICATE_HANDLING.md` for its owner-aware atomic
+transitions, visibility scoping, migration resources, and recovery limits.
 
 The 0.2 source line implements the following adoption path:
 

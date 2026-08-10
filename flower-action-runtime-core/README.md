@@ -44,5 +44,19 @@ a cached result through `RETURN_EXISTING`. A production duplicate policy must
 still scope keys by at least tenant, action id, and idempotency key, and add
 principal or resource scope when authorized callers cannot safely share results.
 
+`InMemoryDuplicateActionPolicy` uses an owner-aware atomic state per
+`tenant + action id + idempotency key`, so concurrent reserve/complete/release
+operations in one process cannot create a second accepted owner or overwrite the
+first completed result. Pass a `DuplicateVisibilityScopeResolver` when a result
+must also be separated by a trusted principal or resource identity. The default
+empty visibility scope is tenant-wide.
+
+The in-memory policy is still non-durable and unbounded. Use
+`JdbcDuplicateActionPolicy` from `flower-action-runtime-persistence-jdbc` when
+reservations must survive a restart or coordinate multiple processes. Both
+policies preserve every first terminal result, including failures; a
+`RetryDisposition` never silently releases an idempotency reservation or starts
+a second action attempt.
+
 Feedback/control behavior belongs in a later optional module such as
 `flower-action-runtime-control` after host applications prove repeated patterns.

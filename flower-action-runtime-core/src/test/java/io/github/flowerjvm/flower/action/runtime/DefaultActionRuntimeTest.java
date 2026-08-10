@@ -207,7 +207,10 @@ class DefaultActionRuntimeTest {
                 new InMemoryDuplicateActionPolicy(),
                 null,
                 null);
-        ExecutionContext context = ExecutionContext.of("tenant-1", "user-1");
+        ExecutionContext firstContext = new ExecutionContext(
+                "tenant-1", "user-1", "run-1", "trace-1", Map.of());
+        ExecutionContext secondContext = new ExecutionContext(
+                "tenant-1", "user-1", "run-2", "trace-2", Map.of());
         ActionProposal first = new ActionProposal(
                 "proposal-1",
                 "ReadStatus",
@@ -231,8 +234,8 @@ class DefaultActionRuntimeTest {
                 "same-key",
                 Map.of());
 
-        ActionExecutionResult firstResult = runtime.handle(first, context);
-        ActionExecutionResult secondResult = runtime.handle(second, context);
+        ActionExecutionResult firstResult = runtime.handle(first, firstContext);
+        ActionExecutionResult secondResult = runtime.handle(second, secondContext);
 
         assertThat(firstResult.status()).isEqualTo(ActionExecutionStatus.SUCCEEDED);
         assertThat(secondResult).isEqualTo(firstResult);

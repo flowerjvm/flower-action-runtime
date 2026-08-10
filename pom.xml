@@ -73,6 +73,9 @@
         <flower.version>0.1.2</flower.version>
         <jackson.version>2.21.2</jackson.version>
         <h2.version>2.2.224</h2.version>
+        <testcontainers.version>2.0.5</testcontainers.version>
+        <postgresql.jdbc.version>42.7.13</postgresql.jdbc.version>
+        <mysql.connector.version>9.7.0</mysql.connector.version>
         <junit-jupiter.version>5.10.3</junit-jupiter.version>
         <assertj.version>3.26.3</assertj.version>
 
@@ -87,6 +90,7 @@
         <central.autoPublish>true</central.autoPublish>
         <central.skipPublishing>false</central.skipPublishing>
         <central.waitUntil>published</central.waitUntil>
+        <flower.action.runtime.nativeDatabaseTests>false</flower.action.runtime.nativeDatabaseTests>
     </properties>
 
     <dependencyManagement>
@@ -142,6 +146,23 @@
                 <version>${h2.version}</version>
             </dependency>
             <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-bom</artifactId>
+                <version>${testcontainers.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.postgresql</groupId>
+                <artifactId>postgresql</artifactId>
+                <version>${postgresql.jdbc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.mysql</groupId>
+                <artifactId>mysql-connector-j</artifactId>
+                <version>${mysql.connector.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>org.junit</groupId>
                 <artifactId>junit-bom</artifactId>
                 <version>${junit-jupiter.version}</version>
@@ -177,6 +198,9 @@
                     <version>${maven-surefire-plugin.version}</version>
                     <configuration>
                         <useModulePath>false</useModulePath>
+                        <systemPropertyVariables>
+                            <flower.action.runtime.nativeDatabaseTests>${flower.action.runtime.nativeDatabaseTests}</flower.action.runtime.nativeDatabaseTests>
+                        </systemPropertyVariables>
                     </configuration>
                 </plugin>
                 <plugin>
@@ -221,6 +245,12 @@
     </build>
 
     <profiles>
+        <profile>
+            <id>native-database-tests</id>
+            <properties>
+                <flower.action.runtime.nativeDatabaseTests>true</flower.action.runtime.nativeDatabaseTests>
+            </properties>
+        </profile>
         <profile>
             <id>release</id>
             <build>

@@ -13,7 +13,7 @@
 
     <artifactId>flower-action-runtime-persistence-jdbc</artifactId>
     <name>flower-action-runtime JDBC Persistence</name>
-    <description>JDBC RunStore implementation for persisted controlled action runs.</description>
+    <description>JDBC persistence for controlled action runs and durable duplicate reservations.</description>
 
     <dependencies>
         <dependency>
@@ -37,6 +37,26 @@
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-mysql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
