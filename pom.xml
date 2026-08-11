@@ -6,7 +6,7 @@
 
     <groupId>io.github.flowerjvm</groupId>
     <artifactId>flower-action-runtime-parent</artifactId>
-    <version>0.3.3-SNAPSHOT</version>
+    <version>0.3.3</version>
     <packaging>pom</packaging>
 
     <name>flower-action-runtime Parent</name>
@@ -70,7 +70,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <maven.compiler.release>21</maven.compiler.release>
 
-        <flower.version>0.1.2</flower.version>
+        <flower.version>0.1.3</flower.version>
         <jackson.version>2.21.2</jackson.version>
         <h2.version>2.2.224</h2.version>
         <testcontainers.version>2.0.5</testcontainers.version>

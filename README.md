@@ -1,7 +1,7 @@
 # flower-action-runtime
 
 [![CI](https://github.com/flowerjvm/flower-action-runtime/actions/workflows/ci.yml/badge.svg)](https://github.com/flowerjvm/flower-action-runtime/actions/workflows/ci.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.flowerjvm/flower-action-runtime-core.svg?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.flowerjvm/flower-action-runtime-core/0.3.2)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.flowerjvm/flower-action-runtime-core.svg?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.flowerjvm/flower-action-runtime-core/0.3.3)
 
 Controlled action runtime for AI-assisted business systems.
 
@@ -13,15 +13,15 @@ leaves the same audit trail.
 
 The unit of control is the action, not the agent.
 
-Project status: the current release line is `0.3.2`. The core runtime is usable
+Project status: the current release line is `0.3.3`. The core runtime is usable
 for early experiments and host-application validation. APIs may still change
 before a 1.0 release.
 
-The workflow and event-loop backends build and test against Flower `0.1.2`.
+The workflow and event-loop backends build and test against Flower `0.1.3`.
 
 ## Install From Maven Central
 
-All public modules use the `io.github.flowerjvm` group and version `0.3.2`.
+All public modules use the `io.github.flowerjvm` group and version `0.3.3`.
 No custom repository, neighboring source checkout, or `mavenLocal()` is
 required.
 
@@ -31,7 +31,7 @@ Gradle Kotlin DSL:
 
 ```kotlin
 dependencies {
-    implementation("io.github.flowerjvm:flower-action-runtime-core:0.3.2")
+    implementation("io.github.flowerjvm:flower-action-runtime-core:0.3.3")
 }
 ```
 
@@ -41,7 +41,7 @@ Maven:
 <dependency>
     <groupId>io.github.flowerjvm</groupId>
     <artifactId>flower-action-runtime-core</artifactId>
-    <version>0.3.2</version>
+    <version>0.3.3</version>
 </dependency>
 ```
 
@@ -49,11 +49,11 @@ Choose additional modules only when the corresponding backend is needed:
 
 | Use case | Artifact |
 | --- | --- |
-| Direct controlled-action pipeline | `io.github.flowerjvm:flower-action-runtime-core:0.3.2` |
-| Flower observation adapter | `io.github.flowerjvm:flower-action-runtime-observability:0.3.2` |
-| Flower Flow / Step backend | `io.github.flowerjvm:flower-action-runtime-workflow:0.3.2` |
-| JDBC `ActionRun` persistence | `io.github.flowerjvm:flower-action-runtime-persistence-jdbc:0.3.2` |
-| Event-loop approval and resume backend | `io.github.flowerjvm:flower-action-runtime-eventloop:0.3.2` |
+| Direct controlled-action pipeline | `io.github.flowerjvm:flower-action-runtime-core:0.3.3` |
+| Flower observation adapter | `io.github.flowerjvm:flower-action-runtime-observability:0.3.3` |
+| Flower Flow / Step backend | `io.github.flowerjvm:flower-action-runtime-workflow:0.3.3` |
+| JDBC `ActionRun` persistence | `io.github.flowerjvm:flower-action-runtime-persistence-jdbc:0.3.3` |
+| Event-loop approval and resume backend | `io.github.flowerjvm:flower-action-runtime-eventloop:0.3.3` |
 
 ## The Side Effects Are Already There
 
@@ -492,7 +492,7 @@ behavior.
 
 ## Modules
 
-The released runtime modules below are on Maven Central at version `0.3.2`.
+The released runtime modules below are on Maven Central at version `0.3.3`.
 
 | Module | Status | Purpose |
 | --- | --- | --- |
@@ -503,9 +503,9 @@ The released runtime modules below are on Maven Central at version `0.3.2`.
 | `flower-action-runtime-eventloop` | MVP | Event-loop backend for approval wait, timeout, resume, callbacks. |
 | `flower-action-runtime-integration-test` | Internal | Cross-module integration tests; not a published artifact. |
 
-The unreleased current checkout additionally adds the durable, owner-aware
-`JdbcDuplicateActionPolicy` to the JDBC persistence module. It is not part of
-the published `0.3.2` artifact shown in this table.
+Version `0.3.3` adds the durable, owner-aware `JdbcDuplicateActionPolicy` to
+the JDBC persistence module, alongside native PostgreSQL and MySQL concurrency
+coverage.
 
 ### Correlated observation
 
