@@ -241,8 +241,8 @@ class RuntimeParityTest {
 
         assertThat(flowResult.status()).isEqualTo(directResult.status()).isEqualTo(ActionExecutionStatus.SUCCEEDED);
         assertThat(flowResult.output()).isEqualTo(directResult.output()).containsEntry("reportId", 10);
-        assertThat(directDuplicate.completeCalls()).isZero();
-        assertThat(flowDuplicate.completeCalls()).isZero();
+        assertThat(directDuplicate.completeCalls()).isEqualTo(1);
+        assertThat(flowDuplicate.completeCalls()).isEqualTo(1);
         assertThat(directDuplicate.releaseCalls()).isZero();
         assertThat(flowDuplicate.releaseCalls()).isZero();
         assertThat(project(flowAudit.events())).isEqualTo(project(directAudit.events()));

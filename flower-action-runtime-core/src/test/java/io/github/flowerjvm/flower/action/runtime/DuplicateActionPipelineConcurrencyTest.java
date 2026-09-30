@@ -6,10 +6,14 @@ import io.github.flowerjvm.flower.action.runtime.action.ActionExecutionContext;
 import io.github.flowerjvm.flower.action.runtime.action.ActionRiskLevel;
 import io.github.flowerjvm.flower.action.runtime.action.InMemoryActionRegistry;
 import io.github.flowerjvm.flower.action.runtime.action.SynchronousActionExecutor;
+import io.github.flowerjvm.flower.action.runtime.audit.AuditEventType;
+import io.github.flowerjvm.flower.action.runtime.audit.AuditSink;
 import io.github.flowerjvm.flower.action.runtime.duplicate.DuplicateActionDecision;
 import io.github.flowerjvm.flower.action.runtime.duplicate.DuplicateActionDecisionType;
 import io.github.flowerjvm.flower.action.runtime.duplicate.DuplicateActionPolicy;
 import io.github.flowerjvm.flower.action.runtime.duplicate.InMemoryDuplicateActionPolicy;
+import io.github.flowerjvm.flower.action.runtime.run.ActionRunStatus;
+import io.github.flowerjvm.flower.action.runtime.run.InMemoryRunStore;
 import org.junit.jupiter.api.RepeatedTest;
 
 import java.util.List;
@@ -27,7 +31,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DuplicateActionPipelineConcurrencyTest {
     @RepeatedTest(25)
     void reserveRacingWithCompletionExecutesTheRegisteredSideEffectOnce() throws Exception {
+        assertReserveCompletionRace(AuditSink.noop());
+    }
+
+    @RepeatedTest(25)
+    void reserveRacingWithCompletionAfterAuditFailureStillExecutesTheSideEffectOnce() throws Exception {
+        assertReserveCompletionRace(event -> {
+            if (event.type() == AuditEventType.ACTION_EXECUTION_COMPLETED) {
+                throw new IllegalStateException("completion audit unavailable");
+            }
+        });
+    }
+
+    private static void assertReserveCompletionRace(AuditSink auditSink) throws Exception {
         AtomicInteger sideEffects = new AtomicInteger();
+        InMemoryRunStore store = new InMemoryRunStore();
         ActionExecutionResult canonicalResult = ActionExecutionResult.succeeded(Map.of("result", "canonical"));
         ActionDefinition definition = definition();
         SynchronousActionExecutor executor = new SynchronousActionExecutor() {
@@ -52,8 +70,9 @@ class DuplicateActionPipelineConcurrencyTest {
                 null,
                 null,
                 duplicates,
+                auditSink,
                 null,
-                null);
+                store);
         ExecutorService threads = Executors.newFixedThreadPool(2);
         try {
             Future<ActionExecutionResult> first = threads.submit(() -> runtime.handle(
@@ -84,9 +103,12 @@ class DuplicateActionPipelineConcurrencyTest {
             assertThat(laterResult).isEqualTo(canonicalResult);
             assertThat(duplicates.acceptedReservations()).hasValue(1);
             assertThat(sideEffects).hasValue(1);
+            assertThat(store.find("run-a").orElseThrow().status()).isEqualTo(ActionRunStatus.SUCCEEDED);
+            assertThat(store.find("run-a").orElseThrow().result()).isEqualTo(canonicalResult);
         } finally {
             duplicates.releaseTransitions();
             threads.shutdownNow();
+            assertThat(threads.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
         }
     }
 

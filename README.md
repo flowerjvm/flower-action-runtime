@@ -385,6 +385,14 @@ executors no longer inherit a synchronous `execute(...)` method that can only
 throw. Async and deferred dispatch return immediately with `ACCEPTED` while the
 persisted Run stays in `WAITING_EXTERNAL`.
 
+In the `0.3.4-SNAPSHOT` development line, async, deferred, and custom generic
+`ActionExecutor` implementations require a queryable `RunStore` before dispatch.
+Only explicitly synchronous executors can use `RunStore.noop()` without this
+check. `InMemoryRunStore` supports same-JVM completion; restart-sensitive work
+still needs durable storage. See
+[Completion Safety](docs/architecture/COMPLETION_SAFETY.md) for completion
+recording failures and the generic-executor compatibility change.
+
 External completion uses the Run's attempt token:
 
 ```java

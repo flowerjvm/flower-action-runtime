@@ -8,15 +8,23 @@ import io.github.flowerjvm.flower.action.runtime.ActionRequestChannel;
 import io.github.flowerjvm.flower.action.runtime.DefaultActionRuntime;
 import io.github.flowerjvm.flower.action.runtime.ExecutionContext;
 import io.github.flowerjvm.flower.action.runtime.action.ActionDefinition;
+import io.github.flowerjvm.flower.action.runtime.action.ActionDispatch;
 import io.github.flowerjvm.flower.action.runtime.action.ActionEffect;
 import io.github.flowerjvm.flower.action.runtime.action.ActionExecutionContext;
 import io.github.flowerjvm.flower.action.runtime.action.ActionRiskLevel;
+import io.github.flowerjvm.flower.action.runtime.action.DeferredActionExecutor;
 import io.github.flowerjvm.flower.action.runtime.action.InMemoryActionRegistry;
 import io.github.flowerjvm.flower.action.runtime.action.SynchronousActionExecutor;
+import io.github.flowerjvm.flower.action.runtime.audit.AuditEventType;
 import io.github.flowerjvm.flower.action.runtime.duplicate.DuplicateActionDecisionType;
 import io.github.flowerjvm.flower.action.runtime.policy.PolicyDecision;
+import io.github.flowerjvm.flower.action.runtime.policy.PolicyGate;
+import io.github.flowerjvm.flower.action.runtime.run.ActionRun;
+import io.github.flowerjvm.flower.action.runtime.run.ActionRunStatus;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import javax.sql.DataSource;
 import java.io.IOException;
@@ -34,6 +42,62 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JdbcDuplicateActionPolicyTest {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void deferredObservationFailureCachesSuccessAcrossRuntimeInstances(boolean failTrace) {
+        DataSource dataSource = dataSource();
+        applyResource(dataSource, "db/action_run/h2.sql");
+        AtomicInteger sideEffects = new AtomicInteger();
+        ActionExecutionResult success = ActionExecutionResult.succeeded(Map.of("result", "canonical"));
+        ActionDefinition definition = executor(sideEffects, success).definition();
+        DeferredActionExecutor deferred = new DeferredActionExecutor() {
+            @Override
+            public ActionDefinition definition() {
+                return definition;
+            }
+
+            @Override
+            public ActionDispatch.Awaiting dispatchDeferred(ActionExecutionContext context) {
+                sideEffects.incrementAndGet();
+                return ActionDispatch.awaiting("operation-1", null, Map.of());
+            }
+        };
+        InMemoryActionRegistry registry = new InMemoryActionRegistry(List.of(deferred));
+        JdbcRunStore store = JdbcRunStore.create(dataSource);
+        DefaultActionRuntime initiating = new DefaultActionRuntime(registry, null, PolicyGate.allowAll(), null,
+                JdbcDuplicateActionPolicy.create(dataSource), null, null, store);
+        initiating.handle(proposal("proposal-a", "maintenance.run", "shared-key"),
+                context("tenant-1", "user-1", "run-a", Map.of()));
+        ActionRun waiting = store.find("run-a").orElseThrow();
+        DefaultActionRuntime completing = new DefaultActionRuntime(registry, null, PolicyGate.allowAll(), null,
+                JdbcDuplicateActionPolicy.create(dataSource),
+                event -> {
+                    if (!failTrace && event.type() == AuditEventType.ACTION_EXECUTION_COMPLETED) {
+                        throw new IllegalStateException("terminal audit unavailable");
+                    }
+                },
+                event -> {
+                    if (failTrace && event.type() == AuditEventType.ACTION_EXECUTION_COMPLETED) {
+                        throw new IllegalStateException("terminal trace unavailable");
+                    }
+                }, JdbcRunStore.create(dataSource));
+
+        assertThat(completing.complete("run-a", waiting.attemptToken(), success)).isEqualTo(success);
+        ActionRun completed = store.find("run-a").orElseThrow();
+        assertThat(completed.status()).isEqualTo(ActionRunStatus.SUCCEEDED);
+        assertThat(completed.result()).isEqualTo(success);
+        assertThat(completed.failureReason()).contains(failTrace ? "terminal trace" : "terminal audit");
+
+        DefaultActionRuntime restarted = new DefaultActionRuntime(registry, null, PolicyGate.allowAll(), null,
+                JdbcDuplicateActionPolicy.create(dataSource), null, null, JdbcRunStore.create(dataSource));
+        assertThat(restarted.handle(proposal("proposal-b", "maintenance.run", "shared-key"),
+                context("tenant-1", "user-1", "run-b", Map.of()))).isEqualTo(success);
+        assertThat(restarted.complete("run-a", waiting.attemptToken(),
+                ActionExecutionResult.failed("late failure"))).isEqualTo(success);
+        assertThat(store.find("run-a")).contains(completed);
+        assertThat(sideEffects).hasValue(1);
+    }
+
     @Test
     void completedResultSurvivesPolicyRestartAndFirstTerminalTruthWins() {
         DataSource dataSource = dataSource();

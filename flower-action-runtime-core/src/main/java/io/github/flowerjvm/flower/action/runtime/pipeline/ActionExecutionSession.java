@@ -17,6 +17,7 @@ import io.github.flowerjvm.flower.action.runtime.guard.PreExecutionGuard;
 import io.github.flowerjvm.flower.action.runtime.policy.PolicyDecision;
 import io.github.flowerjvm.flower.action.runtime.policy.PolicyGate;
 import io.github.flowerjvm.flower.action.runtime.run.ActionRun;
+import io.github.flowerjvm.flower.action.runtime.run.ActionRunStatus;
 import io.github.flowerjvm.flower.action.runtime.run.ConcurrentActionRunUpdateException;
 import io.github.flowerjvm.flower.action.runtime.run.RunStore;
 import io.github.flowerjvm.flower.action.runtime.validation.ActionInputValidator;
@@ -228,6 +229,10 @@ public final class ActionExecutionSession {
                 deferredCompletionSink);
         session.run = Objects.requireNonNull(existingRun, "existingRun must not be null");
         session.runCreated = true;
+        // Completion/cancellation restores an attempt that may already have produced an external effect.
+        session.actionExecutionStarted = !existingRun.attemptToken().isBlank()
+                || existingRun.status() == ActionRunStatus.RUNNING
+                || existingRun.status() == ActionRunStatus.WAITING_EXTERNAL;
         session.duplicateDecision(DuplicateActionDecision.accept());
         return session;
     }

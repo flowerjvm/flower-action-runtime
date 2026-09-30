@@ -38,6 +38,19 @@ transition to `WAITING_EXTERNAL`. `CompletableActionRuntime` records later
 completion or cancellation using the Run's attempt token. See
 `../docs/architecture/DEFERRED_ACTION_EXECUTION.md`.
 
+The `0.3.4-SNAPSHOT` pipeline checks queryable-store support before dispatch for
+async, deferred, and custom generic executors. A custom executor that only
+returns `Completed` must use `SynchronousActionExecutor` to retain noop-store
+support, or configure a queryable store. No JDBC dependency is required for
+same-JVM work.
+
+Terminal audit/trace failures preserve a committed result and still attempt
+duplicate finalization. Completion sessions retain the original attempt's
+execution-started protection. A terminal-save failure is a manual-review
+runtime failure, not permission to replay the action. See
+`../docs/architecture/COMPLETION_SAFETY.md` for error reporting and remaining
+storage/reconciliation limits.
+
 Duplicate reservation runs only after action resolution, validation, and policy
 allow the current request. This prevents an unauthorized request from receiving
 a cached result through `RETURN_EXISTING`. A production duplicate policy must

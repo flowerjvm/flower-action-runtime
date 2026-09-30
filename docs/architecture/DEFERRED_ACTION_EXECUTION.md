@@ -52,14 +52,25 @@ event-loop tick.
 The `ActionRun` in `RunStore` is the runtime source of truth. A Future, Flower
 signal, Kafka event, or callback payload is only a delivery mechanism.
 
-Deferred execution therefore requires a queryable `RunStore`. The runtime
-fails before dispatch with `RUN_STORE_REQUIRED_FOR_DEFERRED_EXECUTION` when a
-deferred executor is used with `RunStore.noop()`.
+Async and deferred execution therefore require a queryable `RunStore`. In the
+`0.3.4-SNAPSHOT` development line this also applies to custom implementations of
+the generic `ActionExecutor`, whose dispatch mode cannot be known in advance.
+The runtime fails before dispatch with `RUN_STORE_REQUIRED_FOR_DEFERRED_EXECUTION`
+when these executors are used with a non-queryable store such as `RunStore.noop()`.
+Use `SynchronousActionExecutor` to explicitly declare synchronous-only work that
+can run without a queryable store. `InMemoryRunStore` is sufficient for same-JVM
+work when restart loss is acceptable; queryability is not a JDBC requirement.
 
 For restart-safe work, the external operation must also be durable. An
 in-process `CompletionStage` cannot survive a JVM restart; a recovered
 `WAITING_EXTERNAL` run must be reconciled against host or external-operation
 state.
+
+Terminal audit/trace errors do not erase a committed business result or release
+an already-dispatched action's duplicate reservation. A failed terminal save
+does not establish committed success and requires manual review. See
+[Completion Safety](COMPLETION_SAFETY.md) for these failure paths and regression
+coverage.
 
 ### Dispatch Atomicity Gap
 

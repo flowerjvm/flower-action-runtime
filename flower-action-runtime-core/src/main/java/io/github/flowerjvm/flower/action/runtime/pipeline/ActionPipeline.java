@@ -8,6 +8,7 @@ import io.github.flowerjvm.flower.action.runtime.action.ActionDispatch;
 import io.github.flowerjvm.flower.action.runtime.action.ActionExecutor;
 import io.github.flowerjvm.flower.action.runtime.action.AsyncActionExecutor;
 import io.github.flowerjvm.flower.action.runtime.action.DeferredActionExecutor;
+import io.github.flowerjvm.flower.action.runtime.action.SynchronousActionExecutor;
 import io.github.flowerjvm.flower.action.runtime.approval.ApprovalDecision;
 import io.github.flowerjvm.flower.action.runtime.approval.ApprovalDecisionType;
 import io.github.flowerjvm.flower.action.runtime.approval.ApprovalGate;
@@ -199,7 +200,8 @@ public final class ActionPipeline {
             return concurrentUpdateResult(session);
         }
         String message = failureMessage(cause);
-        if (!session.hasResult()) {
+        if (!session.hasResult()
+                || (session.actionExecutionStarted() && !session.run().status().isTerminal())) {
             session.result(ActionExecutionResult.failed("ACTION_RUNTIME_FAILED", message));
         }
         bestEffortRuntimeFailureRunUpdate(session, message);
@@ -449,12 +451,14 @@ public final class ActionPipeline {
             }
         }
 
-        if ((session.executor() instanceof AsyncActionExecutor
+        if ((!(session.executor() instanceof SynchronousActionExecutor)
+                || session.executor() instanceof AsyncActionExecutor
                 || session.executor() instanceof DeferredActionExecutor)
                 && !session.runStore().supportsResumableRuns()) {
             ActionExecutionResult result = ActionExecutionResult.correctableFailure(
                     "RUN_STORE_REQUIRED_FOR_DEFERRED_EXECUTION",
-                    "Deferred and asynchronous actions require a queryable RunStore.");
+                    "Asynchronous, deferred, and unspecified execution modes require a queryable RunStore."
+                            + " Use SynchronousActionExecutor for purely synchronous work without one.");
             return completeExecution(session, result);
         }
 
@@ -495,17 +499,21 @@ public final class ActionPipeline {
         }
 
         ActionDispatch.Async async = (ActionDispatch.Async) dispatch;
+        ActionExecutionResult immediateResult = null;
         try {
             var future = async.completion().toCompletableFuture();
             if (future.isDone()) {
-                return completeExecution(session, completedAsyncResult(future.join()));
+                immediateResult = completedAsyncResult(future.join());
             }
         } catch (CompletionException exception) {
-            return completeExecution(session, asyncFailure(exception));
+            immediateResult = asyncFailure(exception);
         } catch (UnsupportedOperationException ignored) {
             // Some CompletionStage implementations cannot expose a CompletableFuture. Register completion below.
         } catch (RuntimeException exception) {
-            return completeExecution(session, asyncFailure(exception));
+            immediateResult = asyncFailure(exception);
+        }
+        if (immediateResult != null) {
+            return completeExecution(session, immediateResult);
         }
 
         StageOutcome outcome = parkDeferred(session, async.operationId(), async.dueAt(), async.metadata());
@@ -596,7 +604,14 @@ public final class ActionPipeline {
             case ACCEPTED -> AuditEventType.ACTION_EXECUTION_DEFERRED;
             case FAILED, DENIED, VALIDATION_FAILED, PENDING_APPROVAL -> AuditEventType.ACTION_EXECUTION_FAILED;
         };
-        session.record(eventType, resultPayload(executionResult));
+        try {
+            session.record(eventType, resultPayload(executionResult));
+        } catch (RuntimeException exception) {
+            // The terminal result is committed. Observation failure must not skip duplicate finalization.
+            String message = failureMessage(exception);
+            bestEffortFinalizeFailureRunUpdate(session, message);
+            bestEffortRuntimeFailureAudit(session, message, exception);
+        }
         return StageOutcome.CONTINUE;
     }
 
